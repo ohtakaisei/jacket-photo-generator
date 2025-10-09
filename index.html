@@ -88,10 +88,10 @@
         <div id="output" class="mt-8 hidden">
             <h2 class="text-2xl font-semibold text-gray-800 mb-4 text-center">プレビュー</h2>
             <canvas id="canvas" class="w-full h-auto border-2 border-dashed border-gray-300 rounded-md mx-auto block"></canvas>
-            <a id="downloadBtn" href="#" download="generated-image.png" class="w-full mt-4 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg focus:outline-none focus:ring-4 focus:ring-green-300 transition-all duration-300 transform hover:scale-105 flex items-center justify-center space-x-2">
+            <button id="downloadBtn" class="w-full mt-4 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg focus:outline-none focus:ring-4 focus:ring-green-300 transition-all duration-300 transform hover:scale-105 flex items-center justify-center space-x-2">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                 <span>この画像をダウンロード！</span>
-            </a>
+            </button>
         </div>
 
         <!-- QRコードを一時的に生成するための非表示要素 -->
@@ -215,8 +215,7 @@
                             // ロゴの画像を描画（アスペクト比を保持）
                             ctx.drawImage(logoImg, logoX, logoY, logoWidth, logoHeight);
                             
-                            // ダウンロードリンクを更新し、出力エリアを表示
-                            downloadBtn.href = canvas.toDataURL('image/png');
+                            // 出力エリアを表示
                             outputDiv.classList.remove('hidden');
                             
                             // UIをリセット
@@ -225,7 +224,6 @@
                         logoImg.onerror = () => {
                             // ロゴの読み込みに失敗した場合は、ロゴなしで画像を生成
                             console.log('ロゴの読み込みに失敗しました。ロゴなしで画像を生成します。');
-                            downloadBtn.href = canvas.toDataURL('image/png');
                             outputDiv.classList.remove('hidden');
                             resetUI();
                         };
@@ -289,6 +287,41 @@
             loadingDiv.classList.add('hidden');
             generateBtn.classList.remove('hidden');
         }
+
+        // ダウンロードボタンのクリックイベント
+        downloadBtn.addEventListener('click', () => {
+            const dataURL = canvas.toDataURL('image/png');
+            
+            // iPad/Safari対応のダウンロード処理
+            if (navigator.userAgent.match(/iPad|iPhone|iPod/)) {
+                // iOS Safariの場合
+                const link = document.createElement('a');
+                link.href = dataURL;
+                link.download = 'generated-image.png';
+                link.target = '_blank';
+                
+                // 新しいタブで画像を開く
+                const newWindow = window.open();
+                newWindow.document.write(`
+                    <html>
+                        <head><title>画像を保存</title></head>
+                        <body style="margin:0; padding:20px; text-align:center; background:#f0f0f0;">
+                            <h2>画像を保存してください</h2>
+                            <p>画像を長押しして「写真に保存」を選択してください</p>
+                            <img src="${dataURL}" style="max-width:100%; height:auto; border:1px solid #ccc;">
+                        </body>
+                    </html>
+                `);
+            } else {
+                // 通常のダウンロード
+                const link = document.createElement('a');
+                link.href = dataURL;
+                link.download = 'generated-image.png';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        });
     </script>
 </body>
 </html>
