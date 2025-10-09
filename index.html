@@ -36,7 +36,7 @@
 </head>
 <body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
 
-    <div class="container max-w-2xl w-full mx-auto bg-white rounded-2xl shadow-xl p-8 transition-all duration-300">
+    <div class="container max-w-6xl w-full mx-auto bg-white rounded-2xl shadow-xl p-8 transition-all duration-300">
         <!-- アプリのヘッダー部分 -->
         <div class="text-center mb-8">
             <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">ジャケ写生成器</h1>
@@ -103,7 +103,6 @@
         // const titleInput = document.getElementById('title'); // タイトル機能をコメントアウト
         const urlInput = document.getElementById('url');
         const imageFileInput = document.getElementById('imageFile');
-        // const logoFileInput = document.getElementById('logoFile'); // ロゴ機能をコメントアウト
         const generateBtn = document.getElementById('generateBtn');
         const outputDiv = document.getElementById('output');
         const canvas = document.getElementById('canvas');
@@ -119,7 +118,6 @@
             // const title = titleInput.value.trim(); // タイトル機能をコメントアウト
             const url = urlInput.value.trim();
             const imageFile = imageFileInput.files[0];
-            // const logoFile = logoFileInput.files[0]; // ロゴ機能をコメントアウト
 
             // 入力バリデーション
             errorMessageDiv.textContent = ''; // エラーメッセージをリセット
@@ -168,67 +166,54 @@
                             return;
                         }
 
-                        // Canvasのサイズを1:1.5の比率に設定
-                        canvas.width = baseImage.width;
-                        canvas.height = baseImage.width * 1.5; // 1:1.5の比率
+                        // Canvasのサイズを1:1.5の比率に設定（高解像度対応）
+                        const devicePixelRatio = window.devicePixelRatio || 1;
+                        canvas.width = baseImage.width * devicePixelRatio;
+                        canvas.height = baseImage.width * 1.5 * devicePixelRatio; // 1:1.5の比率
+                        canvas.style.width = baseImage.width + 'px';
+                        canvas.style.height = (baseImage.width * 1.5) + 'px';
+                        
+                        // Canvasの描画コンテキストを高解像度に設定
+                        ctx.scale(devicePixelRatio, devicePixelRatio);
 
                         // 1. ベース画像をCanvasの上部に描画
                         ctx.drawImage(baseImage, 0, 0);
 
                         // 2. 下部に白い背景を描画
                         ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(0, baseImage.height, baseImage.width, canvas.height - baseImage.height);
+                        ctx.fillRect(0, baseImage.height, baseImage.width, (baseImage.width * 1.5) - baseImage.height);
 
                         // 3. QRコードを下部の中央に描画
-                        const qrSize = Math.min(baseImage.width, canvas.height - baseImage.height) * 0.7; // QRコードのサイズを下部エリアに合わせて調整
+                        const qrSize = Math.min(baseImage.width, (baseImage.width * 1.5) - baseImage.height) * 0.7; // QRコードのサイズを下部エリアに合わせて調整
                         const qrX = (baseImage.width - qrSize) / 2; // 水平中央
-                        const qrY = baseImage.height + (canvas.height - baseImage.height - qrSize) / 2; // 下部エリアの中央に配置
+                        const qrY = baseImage.height + ((baseImage.width * 1.5) - baseImage.height - qrSize) / 2; // 下部エリアの中央に配置
                         
                         // QRコードの画像を描画
                         ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
 
-                        // 4. ロゴ画像描画機能をコメントアウト
-                        /*
-                        if (logoFile) {
-                            // ユーザーが選択したロゴファイルを読み込み
-                            const logoReader = new FileReader();
-                            logoReader.onload = (e) => {
-                                const logoImg = new Image();
-                                logoImg.onload = () => {
-                                    // ロゴのアスペクト比を保持してサイズを計算
-                                    const maxLogoSize = Math.min(baseImage.width, baseImage.height) * 0.2;
-                                    const logoAspectRatio = logoImg.width / logoImg.height;
-                                    
-                                    let logoWidth, logoHeight;
-                                    if (logoAspectRatio > 1) {
-                                        // 横長のロゴの場合
-                                        logoWidth = maxLogoSize;
-                                        logoHeight = maxLogoSize / logoAspectRatio;
-                                    } else {
-                                        // 縦長のロゴの場合
-                                        logoHeight = maxLogoSize;
-                                        logoWidth = maxLogoSize * logoAspectRatio;
-                                    }
-                                    
-                                    const logoX = (baseImage.width - logoWidth) / 2; // 水平中央
-                                    const logoY = qrY + qrSize + 20; // QRコードの下に配置
-                                    
-                                    // ロゴの画像を描画（アスペクト比を保持）
-                                    ctx.drawImage(logoImg, logoX, logoY, logoWidth, logoHeight);
-                                    
-                                    // ダウンロードリンクを更新し、出力エリアを表示
-                                    downloadBtn.href = canvas.toDataURL('image/png');
-                                    outputDiv.classList.remove('hidden');
-                                    
-                                    // UIをリセット
-                                    resetUI();
-                                };
-                                logoImg.src = e.target.result;
-                            };
-                            logoReader.readAsDataURL(logoFile);
-                        } else {
-                            // ロゴファイルが選択されていない場合は、ロゴなしで画像を生成
-                            console.log('ロゴファイルが選択されていません。ロゴなしで画像を生成します。');
+                        // 4. pharmonyfesロゴをQRコードの上に配置
+                        const logoImg = new Image();
+                        logoImg.onload = () => {
+                            // ロゴのアスペクト比を保持してサイズを計算
+                            const maxLogoSize = Math.min(baseImage.width, baseImage.height) * 0.4; // 少し大きく設定
+                            const logoAspectRatio = logoImg.width / logoImg.height;
+                            
+                            let logoWidth, logoHeight;
+                            if (logoAspectRatio > 1) {
+                                // 横長のロゴの場合
+                                logoWidth = maxLogoSize;
+                                logoHeight = maxLogoSize / logoAspectRatio;
+                            } else {
+                                // 縦長のロゴの場合
+                                logoHeight = maxLogoSize;
+                                logoWidth = maxLogoSize * logoAspectRatio;
+                            }
+                            
+                            const logoX = (baseImage.width - logoWidth) / 2; // 水平中央
+                            const logoY = qrY - logoHeight - 20; // QRコードの上に配置
+                            
+                            // ロゴの画像を描画（アスペクト比を保持）
+                            ctx.drawImage(logoImg, logoX, logoY, logoWidth, logoHeight);
                             
                             // ダウンロードリンクを更新し、出力エリアを表示
                             downloadBtn.href = canvas.toDataURL('image/png');
@@ -236,15 +221,15 @@
                             
                             // UIをリセット
                             resetUI();
-                        }
-                        */
-                        
-                        // ロゴなしで画像を生成
-                        downloadBtn.href = canvas.toDataURL('image/png');
-                        outputDiv.classList.remove('hidden');
-                        
-                        // UIをリセット
-                        resetUI();
+                        };
+                        logoImg.onerror = () => {
+                            // ロゴの読み込みに失敗した場合は、ロゴなしで画像を生成
+                            console.log('ロゴの読み込みに失敗しました。ロゴなしで画像を生成します。');
+                            downloadBtn.href = canvas.toDataURL('image/png');
+                            outputDiv.classList.remove('hidden');
+                            resetUI();
+                        };
+                        logoImg.src = 'pharmonyfes_logo.webp';
 
                         // 5. タイトル描画機能をコメントアウト
                         /*
